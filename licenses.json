@@ -1,0 +1,17 @@
+{
+  "program": "jadawlpro",
+  "updatedAt": "2026-12-31T18:39:25.967Z",
+  "activated": [],
+  "devices": {
+    "JDP-F7AF-665F": {
+      "status": "extend",
+      "days": 5,
+      "extendId": "ext_1798742366616",
+      "extendedBefore": true,
+      "extendedAt": "2026-12-31T18:39:25.967Z",
+      "extendMode": "online",
+      "note": "جهاز المنزل",
+      "updatedAt": "2026-12-31T18:39:25.967Z"
+    }
+  }
+}
