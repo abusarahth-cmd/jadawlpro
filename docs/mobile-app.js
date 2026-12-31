@@ -561,11 +561,21 @@
     renderApp();
 
     try {
-      const res = await callRpc('jdw_deputy_mark_attendance', {
-        p_school_code: state.schoolCode,
-        p_pin: state.pin,
-        p_records: payload
-      });
+      let res = null;
+      try {
+        res = await callRpc('jdw_deputy_clear_period', {
+          p_school_code: state.schoolCode,
+          p_pin: state.pin,
+          p_period: state.selectedPeriod,
+          p_teacher_ids: marked.map(item => item.teacherId)
+        });
+      } catch (e) {
+        res = await callRpc('jdw_deputy_mark_attendance', {
+          p_school_code: state.schoolCode,
+          p_pin: state.pin,
+          p_records: payload
+        });
+      }
       if (res && res.ok && Array.isArray(res.attendanceToday)) {
         const aMap = {};
         res.attendanceToday.forEach(r => { if (r && r.id && r.status && r.status !== 'unmarked') aMap[r.id] = r; });
