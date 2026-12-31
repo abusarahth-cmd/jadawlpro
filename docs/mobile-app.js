@@ -347,6 +347,17 @@
 
     const allowWa = state.schoolMeta.allowDeputyWaSend !== false;
 
+    // حفظ تركيز حقل الإدخال داخل القائمة إن كان الوكيل يكتب ملاحظة أثناء المزامنة التلقائية
+    let innerFocus = null;
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.id && listEl.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
+      innerFocus = {
+        id: activeEl.id,
+        start: typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null,
+        end: typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null
+      };
+    }
+
     listEl.innerHTML = filtered.map(item => {
       const rec = state.attendanceMap[makeAttId(state.selectedPeriod, item.teacherId)];
       const st = rec ? rec.status : '';
@@ -385,8 +396,8 @@
 
           ${rec ? `
             <div class="tc-extra">
-              ${st === 'late' ? `<input type="number" min="1" max="90" value="${Number(rec.delayMinutes) > 0 ? Number(rec.delayMinutes) : ''}" style="width:92px;text-align:center;" onchange="window.JDAWL_MOBILE.updateDetail('${item.teacherId}','delayMinutes',this.value)" placeholder="دقائق (اختياري)"> <span style="font-size:0.74rem;font-weight:800;color:#92400e;">دقيقة</span>` : ''}
-              <input type="text" value="${esc(rec.note || '')}" style="flex:1;min-width:130px;" placeholder="ملاحظة اختيارية..." onchange="window.JDAWL_MOBILE.updateDetail('${item.teacherId}','note',this.value)">
+              ${st === 'late' ? `<input type="number" id="mob-delay-${item.teacherId}" min="1" max="90" value="${Number(rec.delayMinutes) > 0 ? Number(rec.delayMinutes) : ''}" style="width:92px;text-align:center;" onchange="window.JDAWL_MOBILE.updateDetail('${item.teacherId}','delayMinutes',this.value)" placeholder="دقائق (اختياري)"> <span style="font-size:0.74rem;font-weight:800;color:#92400e;">دقيقة</span>` : ''}
+              <input type="text" id="mob-note-${item.teacherId}" value="${esc(rec.note || '')}" style="flex:1;min-width:130px;" placeholder="ملاحظة اختيارية..." onchange="window.JDAWL_MOBILE.updateDetail('${item.teacherId}','note',this.value)">
             </div>
           ` : ''}
 
@@ -394,6 +405,19 @@
         </div>
       `;
     }).join('');
+
+    if (innerFocus) {
+      const restored = document.getElementById(innerFocus.id);
+      if (restored) {
+        try {
+          restored.focus({ preventScroll: true });
+          if (innerFocus.start !== null && typeof restored.setSelectionRange === 'function') {
+            const len = String(restored.value || '').length;
+            restored.setSelectionRange(Math.min(innerFocus.start, len), Math.min(innerFocus.end, len));
+          }
+        } catch (e) {}
+      }
+    }
   }
 
   async function mark(teacherId, status) {
@@ -655,7 +679,18 @@
 
   function startPolling() {
     if (state.pollTimer) clearInterval(state.pollTimer);
-    state.pollTimer = setInterval(() => refreshNow(true), 6000);
+    state.pollTimer = setInterval(() => refreshNow(true), 4000);
+    if (!startPolling._boundFocus) {
+      startPolling._boundFocus = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.deputy) {
+          refreshNow(true);
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (state.deputy) refreshNow(true);
+      });
+    }
   }
 
   function logout() {
