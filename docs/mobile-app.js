@@ -160,10 +160,18 @@
     return Math.max(1, Number(dp[state.todayDow]) || 7);
   }
 
+  function normLabel(s) {
+    return String(s || '').trim().replace(/\s+/g, ' ');
+  }
+
   function getDeputyScope() {
-    if (!state.deputy || !state.deputy.id) return null;
+    if (!state.deputy) return null;
     const scopes = (state.schoolMeta && state.schoolMeta.deputyScopes) || {};
-    const sc = scopes[state.deputy.id];
+    const depId = state.deputy.id || '';
+    const depPin = String(state.pin || state.deputy.pin || '').trim();
+    const sc = (depId && scopes[depId]) ||
+      (depPin && (scopes['pin_' + depPin] || scopes[depPin])) ||
+      null;
     if (sc && Array.isArray(sc.sectionIds) && sc.sectionIds.length > 0) {
       return sc;
     }
@@ -178,12 +186,14 @@
     const scope = getDeputyScope();
     if (!scope) return rawList;
 
-    const idSet = new Set(scope.sectionIds || []);
-    const lblSet = new Set(scope.sectionLabels || []);
+    const idSet = new Set((scope.sectionIds || []).map(String));
+    const lblSet = new Set((scope.sectionLabels || []).map(normLabel).filter(Boolean));
     const filtered = [];
     rawList.forEach(item => {
       if (Array.isArray(item.sectionEntries) && item.sectionEntries.length > 0) {
-        const matchedEntries = item.sectionEntries.filter(se => idSet.has(se.id) || (se.label && lblSet.has(se.label)));
+        const matchedEntries = item.sectionEntries.filter(se =>
+          idSet.has(String(se.id)) || (se.label && lblSet.has(normLabel(se.label)))
+        );
         if (matchedEntries.length > 0) {
           filtered.push({
             ...item,
@@ -192,18 +202,18 @@
         }
         return;
       }
-      if (Array.isArray(item.sectionIds) && item.sectionIds.some(id => idSet.has(id))) {
+      if (Array.isArray(item.sectionIds) && item.sectionIds.some(id => idSet.has(String(id)))) {
         filtered.push(item);
         return;
       }
-      if (item.sectionId && idSet.has(item.sectionId)) {
+      if (item.sectionId && idSet.has(String(item.sectionId))) {
         filtered.push(item);
         return;
       }
       if (item.sectionLabel && lblSet.size > 0) {
-        const parts = String(item.sectionLabel).split('/').map(s => s.trim());
-        if (parts.some(p => lblSet.has(p))) {
-          filtered.push(item);
+        const matchedParts = String(item.sectionLabel).split('/').map(normLabel).filter(p => lblSet.has(p));
+        if (matchedParts.length > 0) {
+          filtered.push({ ...item, sectionLabel: matchedParts.join(' / ') });
         }
       }
     });
