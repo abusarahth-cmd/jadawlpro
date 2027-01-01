@@ -128,9 +128,33 @@
     return json;
   }
 
+  function getTodayHoliday() {
+    if (state.isHoliday) {
+      return { label: state.holidayLabel || 'إجازة رسمية' };
+    }
+    const iso = String(state.todayDate || '').trim();
+    if (!iso) return null;
+    if (state.scheduleSnapshot && state.scheduleSnapshot.todayHoliday) {
+      return state.scheduleSnapshot.todayHoliday;
+    }
+    const list = (state.schoolMeta && Array.isArray(state.schoolMeta.holidays))
+      ? state.schoolMeta.holidays
+      : ((state.scheduleSnapshot && Array.isArray(state.scheduleSnapshot.holidays)) ? state.scheduleSnapshot.holidays : []);
+    for (const h of list) {
+      if (!h || !h.startDate) continue;
+      const start = String(h.startDate).trim();
+      const end = String(h.endDate || start).trim();
+      if (iso >= start && iso <= end) return h;
+    }
+    return null;
+  }
+
   function applyLoginData(data) {
     state.todayDate = data.todayDate || '';
-    state.todayDow = Number(data.todayDow);
+    const dObj = state.todayDate ? new Date(`${state.todayDate}T12:00:00`) : null;
+    state.todayDow = (dObj && !isNaN(dObj.getTime())) ? dObj.getDay() : Number(data.todayDow);
+    state.isHoliday = Boolean(data.isHoliday);
+    state.holidayLabel = data.holidayLabel || '';
     state.schoolMeta = data.schoolMeta || {};
     state.scheduleSnapshot = data.scheduleSnapshot || {};
     state.deputy = data.deputy || null;
@@ -295,6 +319,18 @@
     const pillsEl = document.getElementById('period-pills');
     const statsEl = document.getElementById('stats-strip');
     const listEl = document.getElementById('teachers-list');
+    const todayHol = getTodayHoliday();
+
+    if (todayHol) {
+      pillsEl.innerHTML = '';
+      statsEl.innerHTML = '';
+      listEl.innerHTML = `<div class="card" style="text-align:center;padding:2rem 1rem;">
+        <div style="font-size:2.4rem;margin-bottom:0.5rem;">🌴</div>
+        <h3 style="font-weight:900;margin-bottom:0.35rem;">اليوم إجازة رسمية: ${esc(todayHol.label || 'إجازة')}</h3>
+        <p style="font-size:0.84rem;color:#64748b;font-weight:700;">لا يوجد تحضير لـ${fem ? 'المعلمات' : 'المعلمين'} خلال أيام الإجازات المسجلة في النظام.</p>
+      </div>`;
+      return;
+    }
 
     if (state.todayDow < 0 || state.todayDow > 4) {
       pillsEl.innerHTML = '';

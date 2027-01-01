@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jadawlpro-deputy-pwa-v5';
+const CACHE_NAME = 'jadawlpro-deputy-pwa-v12';
 const ASSETS = ['./', './index.html', './mobile-app.js', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (e) => {
